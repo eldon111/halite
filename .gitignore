@@ -3,4 +3,4 @@
 build/
 *.hlt
 *.log
-*.jar
+/*.jar
