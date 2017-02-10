@@ -1,0 +1,41 @@
+apply plugin: 'java'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compile group: 'org.nd4j', name: 'nd4j-native-platform', version: '0.7.2'
+//    compile group: 'org.nd4j', name: 'nd4j-cuda-8.0-platform', version: '0.7.2'
+    compile group: 'org.deeplearning4j', name: 'deeplearning4j-core', version: '0.7.2'
+    compile group: 'org.deeplearning4j', name: 'deeplearning4j-nlp', version: '0.7.2'
+    compile group: 'org.deeplearning4j', name: 'deeplearning4j-ui_2.10', version: '0.7.2'
+    compile group: 'com.google.guava', name: 'guava', version: '19.0'
+}
+
+jar {
+    baseName = 'halite-my-bot'
+    version =  '0.1.0'
+
+    manifest {
+        attributes(
+                'Class-Path': configurations.compile.collect { it.getName() }.join(' '),
+                'Main-Class': 'com.emathias.halite.MyBot'
+        )
+    }
+}
+
+task botJar(type: Jar) {
+    baseName = 'halite-random-bot'
+    version =  '0.1.0'
+    from sourceSets.main.output
+
+    manifest {
+        attributes(
+                'Class-Path': configurations.compile.collect { it.getName() }.join(' '),
+                'Main-Class': 'com.emathias.halite.RandomBot'
+        )
+    }
+}
+
+task allJars(dependsOn: ['jar', 'botJar'])
