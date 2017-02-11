@@ -17,6 +17,8 @@ jar {
     baseName = 'halite-my-bot'
     version =  '0.1.0'
 
+    from { configurations.compile.collect { it.isDirectory() ? it : zipTree(it) } }
+
     manifest {
         attributes(
                 'Class-Path': configurations.compile.collect { it.getName() }.join(' '),
@@ -28,6 +30,7 @@ jar {
 task botJar(type: Jar) {
     baseName = 'halite-random-bot'
     version =  '0.1.0'
+
     from sourceSets.main.output
 
     manifest {

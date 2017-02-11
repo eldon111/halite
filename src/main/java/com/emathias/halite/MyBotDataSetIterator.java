@@ -6,7 +6,7 @@ import org.deeplearning4j.datasets.iterator.BaseDatasetIterator;
 public class MyBotDataSetIterator extends BaseDatasetIterator {
 
     public MyBotDataSetIterator(int batch, int numExamples) {
-        this(batch, numExamples, new MyBotDataFetcher());
+        this(batch, numExamples, new MyBotDataFetcher(""));
     }
 
     private MyBotDataSetIterator(int batch, int numExamples, BaseDataFetcher fetcher) {
