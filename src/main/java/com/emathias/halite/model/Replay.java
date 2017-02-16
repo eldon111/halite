@@ -1,0 +1,16 @@
+package com.emathias.halite.model;
+
+public class Replay {
+    public int version;
+    public int width;
+    public int height;
+    public int num_players;
+    public int num_frames;
+    public String[] player_names;
+    public int[][] productions;
+    public int[][][][] frames;
+    public int[][][] moves;
+
+    public static final int PLAYER = 0;
+    public static final int STRENGTH = 1;
+}
