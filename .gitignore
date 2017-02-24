@@ -1,8 +1,10 @@
 .gradle/
 .idea/
 build/
+target/
 out/
 *.hlt
 *.log
+*.zip
 *.iml
 /*.jar
