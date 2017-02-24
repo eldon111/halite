@@ -13,6 +13,8 @@ public class Replay {
     public final int height;
     public final int turns;
     public final int playerCount;
+    public final int winner;
+    public final String winnerName;
     public final Map<Integer, String> players = Maps.newHashMap();
     public final List<GameMap> frames = Lists.newArrayList();
     public final List<Map<Location, Move>> moves = Lists.newArrayList();
@@ -74,7 +76,7 @@ public class Replay {
         playerCount = rawReplay.num_players;
 
         for (int i = 0; i < rawReplay.num_players; i++) {
-            players.put(i, rawReplay.player_names[i]);
+            players.put(i + 1, rawReplay.player_names[i]);
         }
 
         for (int i = 0; i < rawReplay.num_frames; i++) {
@@ -95,6 +97,12 @@ public class Replay {
                 }
             }
 
+            for (int k = 0; k < gameMap.height; k++) {
+                for (int j = 0; j < gameMap.width; j++) {
+                    gameMap.getLocation(j, k).initSurroundings(gameMap);
+                }
+            }
+
             frames.add(gameMap);
 
             if (i >= rawReplay.num_frames - 1) continue;
@@ -110,5 +118,16 @@ public class Replay {
 
             moves.add(turnMoves);
         }
+
+        Map<Integer, Integer> playerScores = Maps.newHashMap();
+        for (Location loc : getAllLocations(turns - 1)) {
+            int owner = loc.getSite().owner;
+            if (owner > 0) {
+                playerScores.put(owner, playerScores.getOrDefault(owner, 0) + 1);
+            }
+        }
+
+        winner = playerScores.entrySet().stream().max((a, b) -> a.getValue() > b.getValue() ? 1 : 0).map(Map.Entry::getKey).orElse(0);
+        winnerName = players.get(winner);
     }
 }

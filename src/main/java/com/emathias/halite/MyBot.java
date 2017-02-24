@@ -1,20 +1,17 @@
 package com.emathias.halite;
 
-import org.deeplearning4j.eval.Evaluation;
-import org.deeplearning4j.nn.api.OptimizationAlgorithm;
-import org.deeplearning4j.nn.conf.MultiLayerConfiguration;
-import org.deeplearning4j.nn.conf.NeuralNetConfiguration;
-import org.deeplearning4j.nn.conf.Updater;
-import org.deeplearning4j.nn.conf.layers.DenseLayer;
-import org.deeplearning4j.nn.conf.layers.OutputLayer;
+import joptsimple.OptionParser;
+import joptsimple.OptionSet;
+import org.deeplearning4j.api.storage.StatsStorage;
 import org.deeplearning4j.nn.multilayer.MultiLayerNetwork;
-import org.deeplearning4j.nn.weights.WeightInit;
 import org.deeplearning4j.optimize.listeners.ScoreIterationListener;
+import org.deeplearning4j.ui.api.UIServer;
+import org.deeplearning4j.ui.stats.StatsListener;
+import org.deeplearning4j.ui.storage.InMemoryStatsStorage;
 import org.deeplearning4j.util.ModelSerializer;
-import org.nd4j.linalg.activations.Activation;
 import org.nd4j.linalg.api.ndarray.INDArray;
 import org.nd4j.linalg.factory.Nd4j;
-import org.nd4j.linalg.lossfunctions.LossFunctions;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
@@ -22,77 +19,66 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.logging.Logger;
 
+@SuppressWarnings("InfiniteLoopStatement")
 public class MyBot {
 
-    private static int outputNum = 5; // number of output classes
-    private static int rngSeed = 123; // random number seed for reproducibility
-    private static double rate = 0.00005; // learning rate
-    private static int batchSize = 64; // batch size for each epoch
-    private static int numEpochs = 1; // number of epochs to perform
+    private static final Logger log = LoggerFactory.getLogger(MyBot.class);
 
-    private static File locationToSave = new File("MyBotModel.zip");      //Where to save the network. Note: the file is in .zip format - can be opened externally
+    private static final double DEFAULT_RATE = .0001; // learning rate
+    private static final int DEFAULT_SEED = 123; // randomizer seed for consistency
+    private static final int DEFAULT_BATCH = 16; // batch size for each epoch
+    private static final int DEFAULT_EPOCHS = 3; // number of epochs to perform
+    private static final int DEFAULT_EXAMPLES = -1; // number of examples to process
 
-    private static void train(boolean append) throws IOException {
+    private static final String DEFAULT_REPLAY_DIR = "games/shummie v86"; //Paths.get("games/mzotkiew v34");      //Where to load replays from
+    private static final String DEFAULT_INPUT = "MyBotModel.zip"; //Paths.get("MyBotModel.zip");      //Where to load the network. Note: the file is in .zip format - can be opened externally
+    private static final String DEFAULT_OUTPUT = "MyBotModel.zip"; //Paths.get("MyBotModel.zip");      //Where to save the network. Note: the file is in .zip format - can be opened externally
 
-        MultiLayerNetwork model;
-        if (append) {
-            model = ModelSerializer.restoreMultiLayerNetwork(locationToSave);
-        } else {
-            model = initModel();
-        }
+    private static final OptionParser parser = new OptionParser();
+    private static OptionSet opts;
 
-        model.setListeners(new ScoreIterationListener(5));  //print the score with every iteration
-//        log.info("Train model....");
-        for (int i = 0; i < numEpochs; i++) {
-//            log.info("Epoch " + i);
-            model.fit(new MyBotDataSetIterator(batchSize, 50, Paths.get("games")));
-        }
-
-        ModelSerializer.writeModel(model, locationToSave, true);
+    static {
+        parser.accepts("rate").withRequiredArg().ofType(Double.class).defaultsTo(DEFAULT_RATE);
+        parser.accepts("seed").withRequiredArg().ofType(Integer.class).defaultsTo(DEFAULT_SEED);
+        parser.accepts("batch").withRequiredArg().ofType(Integer.class).defaultsTo(DEFAULT_BATCH);
+        parser.accepts("epochs").withRequiredArg().ofType(Integer.class).defaultsTo(DEFAULT_EPOCHS);
+        parser.accepts("examples").withRequiredArg().ofType(Integer.class).defaultsTo(DEFAULT_EXAMPLES);
+        parser.accepts("replay-dir").withRequiredArg().defaultsTo(DEFAULT_REPLAY_DIR);
+        parser.accepts("input").withRequiredArg().defaultsTo(DEFAULT_INPUT);
+        parser.accepts("output").withRequiredArg().defaultsTo(DEFAULT_OUTPUT);
+        parser.accepts("append");
+        parser.accepts("play");
     }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T getOpt(String name) {
+        return ((T) opts.valueOf(name));
+    }
+
+//    @SuppressWarnings("unchecked")
+//    private static <T> T getOpt(OptionSet opts, String name, T defaultValue) {
+//        return ((Optional<T>) getOpt(opts, name)).orElse(defaultValue);
+//    }
 
     public static void main(String[] args) throws java.io.IOException {
 
-        org.slf4j.Logger log = LoggerFactory.getLogger(MyBot.class);
+        opts = parser.parse(args);
 
-        if (args.length > 0 && args[0].equals("train")) {
-            boolean append = (args.length > 1 && args[1].equals("append"));
-            train(append);
+        if (opts.has("play")) {
+            play(getOpt("input"));
             System.exit(0);
         }
 
-        MultiLayerNetwork model = ModelSerializer.restoreMultiLayerNetwork(locationToSave);
-        Evaluation eval = new Evaluation(5);
-
-        final InitPackage iPackage = Networking.getInit();
-        final int myID = iPackage.myID;
-        final GameMap gameMap = iPackage.map;
-
-        Networking.sendInit("MyJavaBot");
-
-        while (true) {
-            List<Move> moves = new ArrayList<>();
-
-            Networking.updateFrame(gameMap);
-
-            for (int y = 0; y < gameMap.height; y++) {
-                for (int x = 0; x < gameMap.width; x++) {
-                    final Location location = gameMap.getLocation(x, y);
-                    final Site site = location.getSite();
-                    if (site.owner == myID) {
-                        INDArray inputs = Nd4j.create(MyBotInputParser.parseFeatures(gameMap, location));
-                        INDArray predictions = model.output(inputs, false); //get the networks prediction
-//                        moves.add(new Move(location, Direction.randomDirection()));
-                        log.debug("predicted best move:" + bestMove(predictions));
-                        moves.add(new Move(location, bestMove(predictions)));
-                    }
-                }
-            }
-
-            Networking.sendFrame(moves);
-        }
+        train(getOpt("rate"),
+            getOpt("seed"),
+            getOpt("batch"),
+            getOpt("epochs"),
+            getOpt("examples"),
+            getOpt("replay-dir"),
+            getOpt("input"),
+            getOpt("output"),
+            opts.has("append"));
     }
 
     private static Direction bestMove(INDArray predictions) {
@@ -107,33 +93,73 @@ public class MyBot {
         return Direction.values()[dir];
     }
 
-    private static MultiLayerNetwork initModel() {
+    private static void train(double rate, int seed, int batch, int epochs, int examples,
+                              String replayDir, String input, String output, boolean append) throws IOException {
 
+        MultiLayerNetwork model;
+        if (append) {
+            model = ModelSerializer.restoreMultiLayerNetwork(new File(input));
+        } else {
+            model = MyBotModelFactory.initModel(rate, seed);
+        }
 
-        MultiLayerConfiguration conf = new NeuralNetConfiguration.Builder()
-            .seed(rngSeed) //include a random seed for reproducibility
-            .optimizationAlgo(OptimizationAlgorithm.STOCHASTIC_GRADIENT_DESCENT) // use stochastic gradient descent as an optimization algorithm
-            .iterations(1)
-            .activation(Activation.RELU)
-            .weightInit(WeightInit.XAVIER)
-            .learningRate(rate) //specify the learning rate
-            .updater(Updater.NESTEROVS).momentum(0.90) //specify the rate of change of the learning rate.
-            .regularization(true).l2(rate * 0.005) // regularize learning model
-            .list()
-            .layer(0, new DenseLayer.Builder() //create the first input layer.
-                .nIn(14)
-                .nOut(10)
-                .build())
-            .layer(1, new OutputLayer.Builder(LossFunctions.LossFunction.NEGATIVELOGLIKELIHOOD)
-                .activation(Activation.SOFTMAX)
-                .nIn(10)
-                .nOut(5)
-                .build())
-            .pretrain(false).backprop(true) //use backpropagation to adjust weights
-            .build();
+//        UIServer uiServer = UIServer.getInstance();
+//        StatsStorage statsStorage = new InMemoryStatsStorage();
+//        uiServer.attach(statsStorage);
+//        model.setListeners(new StatsListener(statsStorage), new ScoreIterationListener(100));
 
-        MultiLayerNetwork model = new MultiLayerNetwork(conf);
-        model.init();
-        return model;
+        model.setListeners(new ScoreIterationListener(1000));
+
+        try {
+            log.info("Train model....");
+            for (int i = 0; i < epochs; i++) {
+                log.info("Epoch " + i);
+                model.fit(new MyBotDataSetIterator(batch, examples, Paths.get(replayDir), seed));
+            }
+        } finally {
+            ModelSerializer.writeModel(model, new File(output), true);
+        }
+    }
+
+    private static void play(String input) throws IOException {
+        MultiLayerNetwork model = ModelSerializer.restoreMultiLayerNetwork(new File(input));
+//        Evaluation eval = new Evaluation(5);
+
+        final InitPackage iPackage = Networking.getInit();
+        final int myID = iPackage.myID;
+        final GameMap gameMap = iPackage.map;
+
+        for (int y = 0; y < gameMap.height; y++) {
+            for (int x = 0; x < gameMap.width; x++) {
+                gameMap.getLocation(x, y).initSurroundings(gameMap);
+            }
+        }
+
+        Networking.sendInit("MyJavaBot");
+
+        int turn = 0;
+        while (true) {
+            List<Move> moves = new ArrayList<>();
+
+            Networking.updateFrame(gameMap);
+
+            for (int y = 0; y < gameMap.height; y++) {
+                for (int x = 0; x < gameMap.width; x++) {
+                    final Location location = gameMap.getLocation(x, y);
+                    final Site site = location.getSite();
+                    if (site.owner == myID) {
+                        INDArray inputs = Nd4j.create(MyBotInputParser.parseFeatures(gameMap, location, turn));
+                        INDArray predictions = model.output(inputs, false); //get the networks prediction
+//                        moves.add(new Move(location, Direction.randomDirection()));
+                        log.debug("predicted best move:" + bestMove(predictions));
+                        moves.add(new Move(location, bestMove(predictions)));
+                    }
+                }
+            }
+
+            turn++;
+
+            Networking.sendFrame(moves);
+        }
     }
 }

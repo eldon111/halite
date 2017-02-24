@@ -11,7 +11,11 @@
         </encoder>
     </appender>
 
-    <root level="debug">
+    <root level="DEBUG">
         <appender-ref ref="FILEOUT" />
     </root>
+
+    <logger name="play.core.netty" level="ERROR" />
+    <logger name="org.deeplearning4j.optimize.solvers" level="ERROR" />
+
 </configuration>
