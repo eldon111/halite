@@ -25,10 +25,10 @@ public class MyBot {
 
     private static final Logger log = LoggerFactory.getLogger(MyBot.class);
 
-    private static final double DEFAULT_RATE = .0001; // learning rate
+    private static final double DEFAULT_RATE = .001; // learning rate
     private static final int DEFAULT_SEED = 123; // randomizer seed for consistency
     private static final int DEFAULT_BATCH = 16; // batch size for each epoch
-    private static final int DEFAULT_EPOCHS = 3; // number of epochs to perform
+    private static final int DEFAULT_EPOCHS = 2; // number of epochs to perform
     private static final int DEFAULT_EXAMPLES = -1; // number of examples to process
 
     private static final String DEFAULT_REPLAY_DIR = "games/shummie v86"; //Paths.get("games/mzotkiew v34");      //Where to load replays from
@@ -81,18 +81,6 @@ public class MyBot {
             opts.has("append"));
     }
 
-    private static Direction bestMove(INDArray predictions) {
-        int dir = 0;
-        float max = 0;
-        for (int i = 0; i < Direction.DIRECTIONS.length; i++) {
-            if (predictions.getFloat(i) > max) {
-                dir = i;
-                max = predictions.getFloat(i);
-            }
-        }
-        return Direction.values()[dir];
-    }
-
     private static void train(double rate, int seed, int batch, int epochs, int examples,
                               String replayDir, String input, String output, boolean append) throws IOException {
 
@@ -142,6 +130,7 @@ public class MyBot {
             List<Move> moves = new ArrayList<>();
 
             Networking.updateFrame(gameMap);
+            log.debug("got turn update");
 
             for (int y = 0; y < gameMap.height; y++) {
                 for (int x = 0; x < gameMap.width; x++) {
@@ -149,10 +138,13 @@ public class MyBot {
                     final Site site = location.getSite();
                     if (site.owner == myID) {
                         INDArray inputs = Nd4j.create(MyBotInputParser.parseFeatures(gameMap, location, turn));
+                        log.debug("inputs: " + inputs.toString());
                         INDArray predictions = model.output(inputs, false); //get the networks prediction
-//                        moves.add(new Move(location, Direction.randomDirection()));
+
+
                         log.debug("predicted best move:" + bestMove(predictions));
                         moves.add(new Move(location, bestMove(predictions)));
+//                        moves.add(new Move(location, Direction.randomDirection()));
                     }
                 }
             }
@@ -161,5 +153,17 @@ public class MyBot {
 
             Networking.sendFrame(moves);
         }
+    }
+
+    private static Direction bestMove(INDArray predictions) {
+        int dir = 0;
+        float max = 0;
+        for (int i = 0; i < Direction.DIRECTIONS.length; i++) {
+            if (predictions.getFloat(i) > max) {
+                dir = i;
+                max = predictions.getFloat(i);
+            }
+        }
+        return Direction.values()[dir];
     }
 }

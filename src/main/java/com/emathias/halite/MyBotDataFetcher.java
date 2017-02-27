@@ -15,12 +15,14 @@ public class MyBotDataFetcher extends BaseDataFetcher {
 
     public MyBotDataFetcher(Path replayDirectory, long seed) {
 
-        moveIterator = JavaConversions.asJavaIterator(new MyBotRandomMoveIterator(MyBotMoveIterator.newIterator(replayDirectory), seed));
+//        moveIterator = JavaConversions.asJavaIterator(new MyBotRandomMoveIterator(MyBotMoveIterator.newIterator(replayDirectory), seed));
+        moveIterator = JavaConversions.asJavaIterator(MyBotMoveIterator.newIterator(replayDirectory));
 
         numOutcomes = 5;
         inputColumns = MyBotInputParser.FEATURE_COUNT;
-        totalExamples = 10000000;
-//        totalExamples = Integer.MAX_VALUE;
+//        totalExamples = 20840846;
+//        totalExamples = 24840846;
+        totalExamples = Integer.MAX_VALUE;
 //        cursor = 0;
     }
 
@@ -50,8 +52,8 @@ public class MyBotDataFetcher extends BaseDataFetcher {
         }
 
         if(actualExamples < numExamples){
-            featureData = Arrays.copyOfRange(featureData,0,actualExamples);
-            labelData = Arrays.copyOfRange(labelData,0,actualExamples);
+            featureData = Arrays.copyOfRange(featureData,0, actualExamples);
+            labelData = Arrays.copyOfRange(labelData,0, actualExamples);
         }
 
         curr = new DataSet(Nd4j.create(featureData), Nd4j.create(labelData));

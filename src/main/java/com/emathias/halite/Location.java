@@ -16,6 +16,7 @@ public class Location {
     private final Map<Direction, Float> productions = new HashMap<>();
     private final float DIRECTIONAL_CELL_COUNT = 10f;
     private final float DIRECTIONAL_CELL_MAX = DIRECTIONAL_CELL_COUNT * 255f;
+    private final float DIRECTIONAL_CELL_MAX2 = DIRECTIONAL_CELL_COUNT * 20f;
     private final float OVERKILL_MAX = 3f * 255f;
 
     public Location(int x, int y, Site site) {
@@ -69,7 +70,7 @@ public class Location {
             .map(Location::getSite)
             .filter(site -> site.owner > 0 && site.owner != this.site.owner)
             .mapToDouble(site -> site.production)
-            .sum() / DIRECTIONAL_CELL_MAX;
+            .sum() / DIRECTIONAL_CELL_MAX2;
     }
 
     public float playerProduction(Direction dir) {
@@ -77,7 +78,7 @@ public class Location {
             .map(Location::getSite)
             .filter(site -> site.owner == this.site.owner)
             .mapToDouble(site -> site.production)
-            .sum() / DIRECTIONAL_CELL_MAX;
+            .sum() / DIRECTIONAL_CELL_MAX2;
     }
 
     public void initSurroundings(GameMap gameMap) {
@@ -157,15 +158,15 @@ public class Location {
 
         productions.put(Direction.NORTH, (float) northLocations.stream()
             .mapToDouble(loc -> loc.getSite().production)
-            .sum() / DIRECTIONAL_CELL_MAX);
+            .sum() / DIRECTIONAL_CELL_MAX2);
         productions.put(Direction.SOUTH, (float) southLocations.stream()
             .mapToDouble(loc -> loc.getSite().production)
-            .sum() / DIRECTIONAL_CELL_MAX);
+            .sum() / DIRECTIONAL_CELL_MAX2);
         productions.put(Direction.EAST, (float) eastLocations.stream()
             .mapToDouble(loc -> loc.getSite().production)
-            .sum() / DIRECTIONAL_CELL_MAX);
+            .sum() / DIRECTIONAL_CELL_MAX2);
         productions.put(Direction.WEST, (float) westLocations.stream()
             .mapToDouble(loc -> loc.getSite().production)
-            .sum() / DIRECTIONAL_CELL_MAX);
+            .sum() / DIRECTIONAL_CELL_MAX2);
     }
 }

@@ -3,6 +3,7 @@ package com.emathias.halite.model;
 import com.emathias.halite.*;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import org.nd4j.linalg.factory.Nd4j;
 
 import java.util.List;
 import java.util.Map;
@@ -83,7 +84,7 @@ public class Replay {
             int[][] productions = new int[width][height];
             for (int j = 0; j < width; j++) {
                 for (int k = 0; k < height; k++) {
-                    productions[j][k] = rawReplay.productions[k][j];
+                    productions[j][k] = (int) rawReplay.productions[k][j];
                 }
             }
 
@@ -92,8 +93,8 @@ public class Replay {
             for (int j = 0; j < rawReplay.height; j++) {
                 for (int k = 0; k < rawReplay.width; k++) {
                     Site site = gameMap.getSite(gameMap.getLocation(k, j));
-                    site.owner = rawReplay.frames[i][j][k][0];
-                    site.strength = rawReplay.frames[i][j][k][1];
+                    site.owner = (int) rawReplay.frames[i][j][k][0];
+                    site.strength = (int) rawReplay.frames[i][j][k][1];
                 }
             }
 
@@ -110,7 +111,7 @@ public class Replay {
             Map<Location, Move> turnMoves = Maps.newHashMap();
             for (int j = 0; j < rawReplay.height; j++) {
                 for (int k = 0; k < rawReplay.width; k++) {
-                    int direction = rawReplay.moves[i][j][k];
+                    int direction = (int) rawReplay.moves[i][j][k];
                     if (direction > 4) direction = 0;
                     turnMoves.put(gameMap.getLocation(k, j), new Move(gameMap.getLocation(k, j), Direction.values()[direction]));
                 }

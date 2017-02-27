@@ -7,6 +7,7 @@ import org.deeplearning4j.nn.conf.Updater;
 import org.deeplearning4j.nn.conf.layers.BatchNormalization;
 import org.deeplearning4j.nn.conf.layers.DenseLayer;
 import org.deeplearning4j.nn.conf.layers.OutputLayer;
+import org.deeplearning4j.nn.layers.convolution.ConvolutionLayer;
 import org.deeplearning4j.nn.multilayer.MultiLayerNetwork;
 import org.deeplearning4j.nn.weights.WeightInit;
 import org.nd4j.linalg.activations.Activation;
@@ -33,6 +34,7 @@ public class MyBotModelFactory {
             .regularization(true).l2(1e-4) // regularize learning model
 //            .regularization(true).dropOut(.75) // regularize learning model
             .list()
+//            .layer(0, new ConvolutionLayer())
             .layer(0, new DenseLayer.Builder()
                 .nIn(inputNum)
                 .nOut((inputNum + outputNum) / 2)
@@ -40,14 +42,14 @@ public class MyBotModelFactory {
                 .build())
             .layer(1, new DenseLayer.Builder()
                 .nIn((inputNum + outputNum) / 2)
-                .nOut((inputNum + outputNum) / 2 - 2)
-//                .nOut(inputNum)
-                .build())
-            .layer(2, new DenseLayer.Builder()
-                .nIn((inputNum + outputNum) / 2 - 2)
                 .nOut((inputNum + outputNum) / 2 - 4)
 //                .nOut(inputNum)
                 .build())
+//            .layer(2, new DenseLayer.Builder()
+//                .nIn((inputNum + outputNum) / 2 - 2)
+//                .nOut((inputNum + outputNum) / 2 - 4)
+////                .nOut(inputNum)
+//                .build())
 //            .layer(1, new DenseLayer.Builder()
 //                .nIn(inputNum)
 //                .nOut(inputNum)
@@ -56,7 +58,7 @@ public class MyBotModelFactory {
 //                .nIn(inputNum)
 //                .nOut(inputNum)
 //                .build())
-            .layer(3, new OutputLayer.Builder(LossFunctions.LossFunction.RECONSTRUCTION_CROSSENTROPY)
+            .layer(2, new OutputLayer.Builder(LossFunctions.LossFunction.RECONSTRUCTION_CROSSENTROPY)
 //                .nIn(10)
                 .nIn((inputNum + outputNum) / 2 - 4)
 //                .nIn(inputNum)

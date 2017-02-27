@@ -7,9 +7,9 @@ public class RawReplay {
     public int num_players;
     public int num_frames;
     public String[] player_names;
-    public int[][] productions;
-    public int[][][][] frames;
-    public int[][][] moves;
+    public float[][] productions;
+    public float[][][][] frames;
+    public float[][][] moves;
 
     public static final int PLAYER = 0;
     public static final int STRENGTH = 1;

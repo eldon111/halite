@@ -7,7 +7,7 @@ import java.util.Arrays;
 
 public class MyBotInputParser {
 
-    public static final int FEATURE_COUNT = 27;
+    public static final int FEATURE_COUNT = 31;
 
     private static Logger log = LoggerFactory.getLogger(MyBotInputParser.class);
     
@@ -22,7 +22,7 @@ public class MyBotInputParser {
         float totalTurns = 10f * (float)Math.sqrt(map.width * map.height);
 
         float[] values =  new float[] {
-            quintile((float)turn / totalTurns),
+            quantile((float)turn / totalTurns, 10),
 
             north.owner == player ? 1f : north.owner > 0 ? -1f : 0f,
             south.owner == player ? 1f : south.owner > 0 ? -1f : 0f,
@@ -49,24 +49,24 @@ public class MyBotInputParser {
             -quintile(l.enemyStrength(Direction.EAST)),
             -quintile(l.enemyStrength(Direction.WEST)),
 
-            quintile(l.overkillPossibility(Direction.NORTH)),
-            quintile(l.overkillPossibility(Direction.SOUTH)),
-            quintile(l.overkillPossibility(Direction.EAST)),
-            quintile(l.overkillPossibility(Direction.WEST)),
+            quantile(l.overkillPossibility(Direction.NORTH), 20),
+            quantile(l.overkillPossibility(Direction.SOUTH), 20),
+            quantile(l.overkillPossibility(Direction.EAST), 20),
+            quantile(l.overkillPossibility(Direction.WEST), 20),
 
-//            (float)north.production / 255f,
+            quantile(north.production, 10),
 //            (float)north.strength / 255f,
-//
-//            (float)south.production / 255f,
+
+            quantile(south.production, 10),
 //            (float)south.strength / 255f,
-//
-//            (float)east.production / 255f,
+
+            quantile(east.production, 10),
 //            (float)east.strength / 255f,
-//
-//            (float)west.production / 255f,
+
+            quantile(west.production, 10),
 //            (float)west.strength / 255f,
 
-            quintile((float)site.production / 255f),
+            quantile((float)site.production / 255f, 20),
             quintile((float)site.strength / 255f)
         };
 
@@ -75,19 +75,32 @@ public class MyBotInputParser {
 
     public static float[] parseLabels(Move m) {
         float[] labels = new float[] { 0.0f, 0f, 0f, 0f, 0f };
-//        if (m.dir.ordinal() > 0) {
+        if (m.dir.ordinal() > 0) {
+            labels[m.dir.ordinal()] = 10f;
+        } else {
             labels[m.dir.ordinal()] = 1f;
-//        }
+        }
 //        log.debug("output value: " + Arrays.toString(labels));
         return labels;
     }
     
     private static float quintile(float input) {
-        for (float i = .8f; i > 0f; i -= .2f) {
-            if (input > i) {
-                return input;
+        return quantile(input, 5);
+//        for (float i = .8f; i > 0f; i -= .2f) {
+//            if (input > i) {
+//                return input;
+//            }
+//        }
+//        return 0f;
+    }
+
+    private static float quantile(float input, int divisions) {
+        float step = 1f / divisions;
+        for (float i = step; i < 1f; i += step) {
+            if (input < i) {
+                return i;
             }
         }
-        return 0f;
+        return 1f;
     }
 }
